@@ -1,0 +1,69 @@
+{
+  "total_patents": 100000,
+  "top_inventors": [
+    {
+      "name": "Shunpei Yamazaki",
+      "patent_count": 36
+    },
+    {
+      "name": "Kia Silverbrook",
+      "patent_count": 23
+    },
+    {
+      "name": "Tao Luo",
+      "patent_count": 16
+    },
+    {
+      "name": "Junyi Li",
+      "patent_count": 13
+    },
+    {
+      "name": "Bartley K. Andre",
+      "patent_count": 12
+    }
+  ],
+  "top_companies": [
+    {
+      "name": "SAMSUNG DISPLAY CO., LTD.",
+      "patent_count": 2064
+    },
+    {
+      "name": "International Business Machines Corporation",
+      "patent_count": 1788
+    },
+    {
+      "name": "CANON KABUSHIKI KAISHA",
+      "patent_count": 1048
+    },
+    {
+      "name": "SONY GROUP CORPORATION",
+      "patent_count": 765
+    },
+    {
+      "name": "Fujitsu Limited",
+      "patent_count": 651
+    }
+  ],
+  "top_countries": [
+    {
+      "country": "US",
+      "patent_count": 48268
+    },
+    {
+      "country": "JP",
+      "patent_count": 16654
+    },
+    {
+      "country": "DE",
+      "patent_count": 5793
+    },
+    {
+      "country": "KR",
+      "patent_count": 5256
+    },
+    {
+      "country": "CN",
+      "patent_count": 4340
+    }
+  ]
+}
