@@ -2,13 +2,13 @@
 
 ETL pipeline for USPTO patent data with SQL analysis and Streamlit dashboard.
 
-## Features
-- Collects patent data from USPTO bulk data files
-- Cleans and processes messy data using pandas
-- Stores structured data in a SQLite database
-- Runs analytical SQL queries (CTEs, Window Functions, Joins)
-- Generates CSV, JSON, and console reports
-- Provides an interactive Streamlit dashboard
+Features
+   Collects patent data from USPTO bulk data files
+   Cleans and processes messy data using pandas
+   Stores structured data in a SQLite database
+   Runs analytical SQL queries (CTEs, Window Functions, Joins)
+   Generates CSV, JSON, and consostreamlit run dashboard.pyle reports
+   Provides an interactive Streamlit dashboard
 
 The raw data files , i didnt include  in this repository because they exceed GitHub's file size limits:
 
@@ -24,13 +24,14 @@ Download from: https://data.uspto.gov/bulkdata/datasets/pvgpatdis?fileDataFromDa
 Place all `.tsv` files in the `data/` folder before running.
 
 #Run Instructions in the terminal
-# 1. Install dependencies
+
+ - Install dependencies
 pip install -r requirements.txt
 
-# 2. Run the pipeline
+- Run the pipeline
 python pipeline.py
 
-# 3. Launch dashboard 
+-  Launch dashboard 
 streamlit run dashboard.py
 
 

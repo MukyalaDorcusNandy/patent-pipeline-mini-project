@@ -1,4 +1,3 @@
-
 import pandas as pd
 import sqlite3
 import json
@@ -12,21 +11,29 @@ print("="*60)
 os.makedirs('clean_data', exist_ok=True)
 os.makedirs('reports', exist_ok=True)
 
-#1. LOAD DATA ----------
+# ========== FIX 1: LOAD MORE DATA ==========
+# Change this line to load ALL data or more rows
+# Option A: Load ALL data (if you have enough RAM - 8GB+)
+# ROWS_TO_LOAD = None  # This loads everything
+
+# Option B: Load 500,000 rows (recommended for most computers)
+ROWS_TO_LOAD = 500000  # Changed from 100000
+
 print("\n Step 1: Loading data...")
+print(f"   Loading {ROWS_TO_LOAD if ROWS_TO_LOAD else 'ALL'} rows...")
 
 print("   Loading patents...")
-patent = pd.read_csv('data/g_patent.tsv', sep='\t', nrows=100000, low_memory=False)
+patent = pd.read_csv('data/g_patent.tsv', sep='\t', nrows=ROWS_TO_LOAD, low_memory=False)
 
 print("   Loading abstracts...")
-abstract = pd.read_csv('data/g_patent_abstract.tsv', sep='\t', nrows=100000, low_memory=False)
+abstract = pd.read_csv('data/g_patent_abstract.tsv', sep='\t', nrows=ROWS_TO_LOAD, low_memory=False)
 abstract = abstract[['patent_id', 'patent_abstract']]
 
 print("   Loading inventors...")
-inventor = pd.read_csv('data/g_inventor_disambiguated.tsv', sep='\t', nrows=100000, low_memory=False)
+inventor = pd.read_csv('data/g_inventor_disambiguated.tsv', sep='\t', nrows=ROWS_TO_LOAD, low_memory=False)
 
 print("   Loading assignees...")
-assignee = pd.read_csv('data/g_assignee_disambiguated.tsv', sep='\t', nrows=100000, low_memory=False)
+assignee = pd.read_csv('data/g_assignee_disambiguated.tsv', sep='\t', nrows=ROWS_TO_LOAD, low_memory=False)
 
 print("   Loading locations...")
 location = pd.read_csv('data/g_location_disambiguated.tsv', sep='\t', low_memory=False)
@@ -39,12 +46,22 @@ print("\n Step 2: Cleaning patents...")
 patents = patent[['patent_id', 'patent_title', 'patent_date']].copy()
 patents.rename(columns={'patent_title': 'title'}, inplace=True)
 patents['year'] = pd.to_datetime(patents['patent_date'], errors='coerce').dt.year
+
+# ========== FIX 2: Remove years before 2000 for better trends ==========
+patents = patents[patents['year'].notna()]
+patents = patents[patents['year'] >= 2000]  # Only keep recent patents
+
 patents = patents.merge(abstract, on='patent_id', how='left')
 patents.rename(columns={'patent_abstract': 'abstract'}, inplace=True)
 patents = patents[patents['patent_id'].notna()]
 patents.drop_duplicates(subset=['patent_id'], inplace=True)
 patents = patents.drop(columns=['patent_date'], errors='ignore')
+
+# ========== FIX 3: Show year range in output ==========
 print(f"    {len(patents):,} patents")
+if len(patents) > 0:
+    print(f"    Year range: {patents['year'].min()} to {patents['year'].max()}")
+    print(f"    Years with data: {sorted(patents['year'].unique())}")
 
 #3. CLEAN INVENTORS -----
 print("\n Step 3: Cleaning inventors...")
@@ -64,10 +81,9 @@ inventors['country'] = inventors['country'].fillna('Unknown')
 inventors = inventors[['inventor_id', 'name', 'country']]
 print(f"    {len(inventors):,} inventors")
 
-#  4. CLEAN COMPANIES - USING CORRECT COLUMN NAME ----------
+#  4. CLEAN COMPANIES ----------
 print("\n Step 4: Cleaning companies...")
 
-# Check if the correct column exists
 if 'disambig_assignee_organization' in assignee.columns:
     companies_raw = assignee[['assignee_id', 'disambig_assignee_organization']].copy()
     companies_raw.rename(columns={'disambig_assignee_organization': 'name'}, inplace=True)
@@ -81,7 +97,6 @@ else:
     companies_raw = assignee[['assignee_id']].copy()
     companies_raw['name'] = 'Company_' + companies_raw['assignee_id'].astype(str)
 
-# Rename to company_id for database
 companies = companies_raw.rename(columns={'assignee_id': 'company_id'})
 companies = companies[companies['company_id'].notna()]
 companies = companies[companies['name'].notna()]
@@ -130,10 +145,11 @@ conn.execute('CREATE TABLE relationships (patent_id TEXT, inventor_id TEXT, comp
 
 print("    Tables created")
 
-patents.to_sql('patents', conn, if_exists='append', index=False)
-inventors.to_sql('inventors', conn, if_exists='append', index=False)
-companies.to_sql('companies', conn, if_exists='append', index=False)
-relationships.to_sql('relationships', conn, if_exists='append', index=False)
+# Use chunksize for better performance
+patents.to_sql('patents', conn, if_exists='append', index=False, chunksize=50000)
+inventors.to_sql('inventors', conn, if_exists='append', index=False, chunksize=50000)
+companies.to_sql('companies', conn, if_exists='append', index=False, chunksize=50000)
+relationships.to_sql('relationships', conn, if_exists='append', index=False, chunksize=50000)
 print("    Data inserted")
 
 #8. SQL QUERIES ----------
@@ -173,37 +189,6 @@ queries = {
         WHERE year IS NOT NULL
         GROUP BY year
         ORDER BY year
-    """,
-    "Q5_JOIN_Query": """
-        SELECT p.patent_id, p.title, i.name as inventor_name, c.name as company_name
-        FROM patents p
-        LEFT JOIN relationships rp ON p.patent_id = rp.patent_id
-        LEFT JOIN inventors i ON rp.inventor_id = i.inventor_id
-        LEFT JOIN companies c ON rp.company_id = c.company_id
-        LIMIT 100
-    """,
-    "Q6_CTE_Query": """
-        WITH TopInventors AS (
-            SELECT inventor_id, COUNT(patent_id) as cnt
-            FROM relationships
-            WHERE inventor_id IS NOT NULL
-            GROUP BY inventor_id
-            ORDER BY cnt DESC
-            LIMIT 5
-        )
-        SELECT i.name, ti.cnt
-        FROM TopInventors ti
-        JOIN inventors i ON ti.inventor_id = i.inventor_id
-    """,
-    "Q7_Ranking_Query": """
-        SELECT i.name, COUNT(r.patent_id) as patent_count,
-               RANK() OVER (ORDER BY COUNT(r.patent_id) DESC) as rank
-        FROM inventors i
-        JOIN relationships r ON i.inventor_id = r.inventor_id
-        WHERE r.inventor_id IS NOT NULL
-        GROUP BY i.inventor_id
-        ORDER BY rank
-        LIMIT 10
     """
 }
 
@@ -211,7 +196,7 @@ for name, sql in queries.items():
     try:
         df = pd.read_sql_query(sql, conn)
         df.to_csv(f'reports/{name}.csv', index=False)
-        print(f"    {name}.csv")
+        print(f"    {name}.csv - {len(df)} rows")
     except Exception as e:
         print(f"    {name}: {str(e)[:50]}")
 
@@ -221,20 +206,26 @@ print("PATENT REPORT")
 print("="*60)
 print(f" Total Patents: {len(patents):,}")
 
+if len(patents) > 0:
+    print(f" Year Range: {patents['year'].min()} to {patents['year'].max()}")
+    print(f" Years with data: {sorted(patents['year'].unique())[:10]}")
+
 top_inv = pd.read_sql_query(queries["Q1_Top_Inventors"], conn)
 print("\n TOP INVENTORS:")
 for i, row in top_inv.head(5).iterrows():
-    print(f"   {i+1}. {row['name'][:40]} - {row['patent_count']} patents")
+    name = row['name'][:40] if len(str(row['name'])) > 40 else row['name']
+    print(f"   {i+1}. {name} - {row['patent_count']:,} patents")
 
 top_co = pd.read_sql_query(queries["Q2_Top_Companies"], conn)
 print("\n TOP COMPANIES:")
 for i, row in top_co.head(5).iterrows():
-    print(f"   {i+1}. {row['name'][:40]} - {row['patent_count']} patents")
+    name = row['name'][:40] if len(str(row['name'])) > 40 else row['name']
+    print(f"   {i+1}. {name} - {row['patent_count']:,} patents")
 
 top_ct = pd.read_sql_query(queries["Q3_Top_Countries"], conn)
 print("\n TOP COUNTRIES:")
 for i, row in top_ct.head(5).iterrows():
-    print(f"   {i+1}. {row['country']} - {row['patent_count']} patents")
+    print(f"   {i+1}. {row['country']} - {row['patent_count']:,} patents")
 
 #10. EXPORT REPORTS ----------
 print("\n Step 9: Exporting reports...")
@@ -248,6 +239,7 @@ country_trends.to_csv('reports/country_trends.csv', index=False)
 
 json_report = {
     "total_patents": len(patents),
+    "year_range": f"{patents['year'].min()} - {patents['year'].max()}" if len(patents) > 0 else "No data",
     "top_inventors": top_inventors.head(5).to_dict(orient='records'),
     "top_companies": top_companies.head(5).to_dict(orient='records'),
     "top_countries": country_trends.head(5).to_dict(orient='records')
@@ -264,4 +256,5 @@ print("\n Output:")
 print("   clean_data/ - 4 CSV files")
 print("   reports/ - Query results + JSON")
 print("   patent_db.sqlite")
-print("\n Done")
+print("\n Now run: streamlit run dashboard.py")
+print(" Done")

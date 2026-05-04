@@ -1,69 +1,70 @@
 {
-  "total_patents": 100000,
+  "total_patents": 500000,
+  "year_range": "2018 - 2019",
   "top_inventors": [
     {
       "name": "Shunpei Yamazaki",
-      "patent_count": 36
+      "patent_count": 161
     },
     {
       "name": "Kia Silverbrook",
-      "patent_count": 23
+      "patent_count": 102
     },
     {
       "name": "Tao Luo",
-      "patent_count": 16
+      "patent_count": 97
     },
     {
-      "name": "Junyi Li",
-      "patent_count": 13
+      "name": "Jonathan P. Ive",
+      "patent_count": 70
     },
     {
-      "name": "Bartley K. Andre",
-      "patent_count": 12
+      "name": "Kangguo Cheng",
+      "patent_count": 66
     }
   ],
   "top_companies": [
     {
       "name": "SAMSUNG DISPLAY CO., LTD.",
-      "patent_count": 2064
+      "patent_count": 10089
     },
     {
       "name": "International Business Machines Corporation",
-      "patent_count": 1788
+      "patent_count": 9246
     },
     {
       "name": "CANON KABUSHIKI KAISHA",
-      "patent_count": 1048
+      "patent_count": 5210
     },
     {
       "name": "SONY GROUP CORPORATION",
-      "patent_count": 765
+      "patent_count": 3659
     },
     {
       "name": "Fujitsu Limited",
-      "patent_count": 651
+      "patent_count": 3275
     }
   ],
   "top_countries": [
     {
       "country": "US",
-      "patent_count": 48268
+      "patent_count": 235949
     },
     {
       "country": "JP",
-      "patent_count": 16654
+      "patent_count": 81223
     },
     {
       "country": "DE",
-      "patent_count": 5793
+      "patent_count": 28066
     },
     {
       "country": "KR",
-      "patent_count": 5256
+      "patent_count": 25543
     },
     {
       "country": "CN",
-      "patent_count": 4340
+      "patent_count": 21118
     }
   ]
 }
